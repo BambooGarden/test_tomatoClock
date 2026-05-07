@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>番茄时钟</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  background: #1a1a2e;
+  color: #eee;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.container {
+  text-align: center;
+  padding: 2rem;
+  position: relative;
+  z-index: 1;
+}
+
+.mode-tabs {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: center;
+  margin-bottom: 1.5rem;
+}
+
+.mode-tab {
+  padding: 0.5rem 1.2rem;
+  border: none;
+  border-radius: 20px;
+  background: rgba(255,255,255,0.1);
+  color: #aaa;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.mode-tab.active {
+  color: #fff;
+  font-weight: 600;
+}
+
+.mode-tab.active[data-mode="work"] { background: #e74c3c; }
+.mode-tab.active[data-mode="short"] { background: #27ae60; }
+.mode-tab.active[data-mode="long"] { background: #2980b9; }
+
+.cat-container {
+  margin: 1rem auto;
+  width: 120px;
+  height: 120px;
+  position: relative;
+}
+
+.cat {
+  font-size: 4rem;
+  animation: float 3s ease-in-out infinite;
+  display: inline-block;
+  transition: transform 0.3s;
+}
+
+.cat.working { animation: float 3s ease-in-out infinite, typing 0.3s steps(2) infinite; }
+.cat.resting { animation: float 4s ease-in-out infinite, sleepy 2s ease-in-out infinite; }
+
+.cat-status {
+  font-size: 0.85rem;
+  color: #888;
+  margin-top: 0.3rem;
+  transition: all 0.3s;
+}
+
+.bubble {
+  position: absolute;
+  top: -10px;
+  right: -10px;
+  font-size: 1.2rem;
+  animation: bubblePop 2s ease-in-out infinite;
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+
+@keyframes typing {
+  0% { transform: translateY(0) rotate(-2deg); }
+  100% { transform: translateY(0) rotate(2deg); }
+}
+
+@keyframes sleepy {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-5px) scale(0.95); }
+}
+
+@keyframes bubblePop {
+  0%, 100% { opacity: 0; transform: translateY(0) scale(0.5); }
+  20%, 80% { opacity: 1; transform: translateY(-5px) scale(1); }
+}
+
+.timer-ring {
+  position: relative;
+  display: inline-block;
+  margin: 1rem 0;
+}
+
+.timer-ring svg {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) rotate(-90deg);
+  width: 280px;
+  height: 280px;
+}
+
+.timer-ring circle {
+  fill: none;
+  stroke-width: 4;
+  stroke-linecap: round;
+  transition: stroke 0.3s;
+}
+
+.timer-ring .ring-bg {
+  stroke: rgba(255,255,255,0.05);
+}
+
+.timer-ring .ring-progress {
+  stroke-dasharray: 816;
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 1s linear, stroke 0.3s;
+}
+
+.timer-ring .ring-progress.work { stroke: #e74c3c; }
+.timer-ring .ring-progress.short { stroke: #27ae60; }
+.timer-ring .ring-progress.long { stroke: #2980b9; }
+
+.timer-display {
+  font-size: 6rem;
+  font-weight: 200;
+  letter-spacing: 0.05em;
+  font-variant-numeric: tabular-nums;
+  transition: color 0.3s, text-shadow 0.3s;
+  width: 280px;
+  height: 280px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: default;
+  user-select: none;
+}
+
+.timer-display.work { color: #e74c3c; }
+.timer-display.short { color: #27ae60; }
+.timer-display.long { color: #2980b9; }
+
+.timer-display.pulse {
+  animation: pulse 2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { text-shadow: 0 0 20px rgba(231,76,60,0.3); }
+  50% { text-shadow: 0 0 40px rgba(231,76,60,0.6); }
+}
+
+.timer-display.short.pulse {
+  animation-name: pulseGreen;
+}
+
+@keyframes pulseGreen {
+  0%, 100% { text-shadow: 0 0 20px rgba(39,174,96,0.3); }
+  50% { text-shadow: 0 0 40px rgba(39,174,96,0.6); }
+}
+
+.timer-display.long.pulse {
+  animation-name: pulseBlue;
+}
+
+@keyframes pulseBlue {
+  0%, 100% { text-shadow: 0 0 20px rgba(41,128,185,0.3); }
+  50% { text-shadow: 0 0 40px rgba(41,128,185,0.6); }
+}
+
+.controls {
+  display: flex;
+  gap: 1rem;
+  justify-content: center;
+  margin: 1.5rem 0;
+}
+
+.btn {
+  padding: 0.8rem 2rem;
+  border: none;
+  border-radius: 8px;
+  font-size: 1rem;
+  cursor: pointer;
+  transition: transform 0.1s, opacity 0.2s, box-shadow 0.3s;
+  font-weight: 500;
+}
+
+.btn:active { transform: scale(0.95); }
+.btn:hover { box-shadow: 0 4px 15px rgba(0,0,0,0.3); }
+
+.btn-start { background: #e74c3c; color: #fff; }
+.btn-pause { background: #f39c12; color: #fff; }
+.btn-reset { background: rgba(255,255,255,0.15); color: #ccc; }
+
+.stats {
+  margin-top: 1.5rem;
+  font-size: 1.1rem;
+  color: #888;
+}
+
+.stats span {
+  color: #e74c3c;
+  font-weight: 600;
+  font-size: 1.4rem;
+}
+
+.tomatoes {
+  margin-top: 0.8rem;
+  font-size: 1.5rem;
+  letter-spacing: 0.3rem;
+}
+
+canvas#particles {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.shortcuts {
+  margin-top: 1.5rem;
+  display: flex;
+  gap: 1rem;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.shortcut {
+  font-size: 0.75rem;
+  color: #666;
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.shortcut kbd {
+  background: rgba(255,255,255,0.1);
+  border: 1px solid rgba(255,255,255,0.2);
+  border-radius: 4px;
+  padding: 0.15rem 0.4rem;
+  font-family: inherit;
+  font-size: 0.7rem;
+  color: #aaa;
+}
+
+@media (max-width: 480px) {
+  .timer-display { font-size: 4rem; width: 220px; height: 220px; }
+  .timer-ring svg { width: 220px; height: 220px; }
+  .btn { padding: 0.7rem 1.5rem; }
+  .cat { font-size: 3rem; }
+}
+</style>
+</head>
+<body>
+<canvas id="particles"></canvas>
+
+<div class="container">
+  <div class="mode-tabs">
+    <button class="mode-tab active" data-mode="work">工作</button>
+    <button class="mode-tab" data-mode="short">短休息</button>
+    <button class="mode-tab" data-mode="long">长休息</button>
+  </div>
+
+  <div class="cat-container">
+    <div class="cat" id="cat">🐱</div>
+    <div class="bubble" id="bubble"></div>
+    <div class="cat-status" id="catStatus">准备开始工作...</div>
+  </div>
+
+  <div class="timer-ring">
+    <svg viewBox="0 0 280 280">
+      <circle class="ring-bg" cx="140" cy="140" r="130"/>
+      <circle class="ring-progress work" cx="140" cy="140" r="130" id="ringProgress"/>
+    </svg>
+    <div class="timer-display work" id="timer">25:00</div>
+  </div>
+
+  <div class="controls">
+    <button class="btn btn-start" id="startBtn">开始</button>
+    <button class="btn btn-reset" id="resetBtn">重置</button>
+  </div>
+
+  <div class="stats">
+    今日完成 <span id="count">0</span> 个番茄
+    <div class="tomatoes" id="tomatoes"></div>
+  </div>
+
+  <div class="shortcuts">
+    <span class="shortcut"><kbd>Space</kbd> 开始/暂停</span>
+    <span class="shortcut"><kbd>R</kbd> 重置</span>
+    <span class="shortcut"><kbd>1</kbd> 工作</span>
+    <span class="shortcut"><kbd>2</kbd> 短休息</span>
+    <span class="shortcut"><kbd>3</kbd> 长休息</span>
+  </div>
+</div>
+
+<script>
+const DURATIONS = { work: 25 * 60, short: 5 * 60, long: 15 * 60 };
+const CIRCUMFERENCE = 2 * Math.PI * 130;
+let mode = 'work';
+let timeLeft = DURATIONS[mode];
+let running = false;
+let interval = null;
+let completedToday = 0;
+let pomodorosInCycle = 0;
+
+function todayKey() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function saveProgress() {
+  localStorage.setItem('pomodoro_data', JSON.stringify({
+    date: todayKey(),
+    completedToday,
+    pomodorosInCycle
+  }));
+}
+
+function loadProgress() {
+  try {
+    const data = JSON.parse(localStorage.getItem('pomodoro_data'));
+    if (data && data.date === todayKey()) {
+      completedToday = data.completedToday || 0;
+      pomodorosInCycle = data.pomodorosInCycle || 0;
+    }
+  } catch(e) {}
+}
+
+loadProgress();
+
+const timerEl = document.getElementById('timer');
+const startBtn = document.getElementById('startBtn');
+const resetBtn = document.getElementById('resetBtn');
+const countEl = document.getElementById('count');
+const tomatoesEl = document.getElementById('tomatoes');
+const tabs = document.querySelectorAll('.mode-tab');
+const catEl = document.getElementById('cat');
+const catStatus = document.getElementById('catStatus');
+const bubbleEl = document.getElementById('bubble');
+const ringProgress = document.getElementById('ringProgress');
+
+ringProgress.style.strokeDasharray = CIRCUMFERENCE;
+
+function updateDisplay() {
+  const m = String(Math.floor(timeLeft / 60)).padStart(2, '0');
+  const s = String(timeLeft % 60).padStart(2, '0');
+  timerEl.textContent = `${m}:${s}`;
+  document.title = `${m}:${s} - 番茄时钟`;
+
+  const total = DURATIONS[mode];
+  const progress = (total - timeLeft) / total;
+  ringProgress.style.strokeDashoffset = CIRCUMFERENCE * (1 - progress);
+}
+
+function updateCat() {
+  if (!running) {
+    catEl.className = 'cat';
+    catEl.textContent = '🐱';
+    bubbleEl.textContent = '';
+    catStatus.textContent = '准备开始工作...';
+    return;
+  }
+
+  if (mode === 'work') {
+    catEl.className = 'cat working';
+    catEl.textContent = '🐱';
+    bubbleEl.textContent = '💻';
+    const phrases = ['专注coding中...', '认真工作中...', '努力搬砖中...', '奋笔疾书中...'];
+    catStatus.textContent = phrases[Math.floor(timeLeft / 60) % phrases.length];
+  } else if (mode === 'short') {
+    catEl.className = 'cat resting';
+    catEl.textContent = '😺';
+    bubbleEl.textContent = '💤';
+    catStatus.textContent = '打个小盹...';
+  } else {
+    catEl.className = 'cat resting';
+    catEl.textContent = '😸';
+    bubbleEl.textContent = '🌙';
+    catStatus.textContent = '舒服地休息中~';
+  }
+}
+
+function setMode(newMode) {
+  mode = newMode;
+  timeLeft = DURATIONS[mode];
+  stop();
+  updateDisplay();
+  timerEl.className = 'timer-display ' + mode;
+  ringProgress.className.baseVal = 'ring-progress ' + mode;
+  tabs.forEach(t => t.classList.toggle('active', t.dataset.mode === mode));
+  updateCat();
+}
+
+function start() {
+  if (running) return;
+  running = true;
+  startBtn.textContent = '暂停';
+  startBtn.className = 'btn btn-pause';
+  timerEl.classList.add('pulse');
+  updateCat();
+  interval = setInterval(() => {
+    timeLeft--;
+    updateDisplay();
+    if (timeLeft % 60 === 0) updateCat();
+    if (timeLeft <= 0) {
+      stop();
+      onComplete();
+    }
+  }, 1000);
+}
+
+function stop() {
+  running = false;
+  clearInterval(interval);
+  interval = null;
+  startBtn.textContent = '开始';
+  startBtn.className = 'btn btn-start';
+  timerEl.classList.remove('pulse');
+  updateCat();
+}
+
+function reset() {
+  stop();
+  timeLeft = DURATIONS[mode];
+  updateDisplay();
+}
+
+function onComplete() {
+  playSound();
+  notify();
+
+  if (mode === 'work') {
+    completedToday++;
+    pomodorosInCycle++;
+    countEl.textContent = completedToday;
+    tomatoesEl.textContent = '🍅'.repeat(completedToday);
+    saveProgress();
+
+    if (pomodorosInCycle >= 4) {
+      pomodorosInCycle = 0;
+      setMode('long');
+    } else {
+      setMode('short');
+    }
+  } else {
+    setMode('work');
+  }
+}
+
+function playSound() {
+  const ctx = new (window.AudioContext || window.webkitAudioContext)();
+  const notes = [660, 880, 660];
+  notes.forEach((freq, i) => {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.frequency.value = freq;
+    osc.type = 'sine';
+    gain.gain.setValueAtTime(0.3, ctx.currentTime + i * 0.2);
+    gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + i * 0.2 + 0.3);
+    osc.start(ctx.currentTime + i * 0.2);
+    osc.stop(ctx.currentTime + i * 0.2 + 0.3);
+  });
+}
+
+function notify() {
+  const messages = {
+    work: '工作时间到！休息一下吧',
+    short: '短休息结束，继续加油！',
+    long: '长休息结束，开始新的循环！'
+  };
+  if (Notification.permission === 'granted') {
+    new Notification('番茄时钟', { body: messages[mode] });
+  } else if (Notification.permission !== 'denied') {
+    Notification.requestPermission();
+  }
+}
+
+// Particle system
+const canvas = document.getElementById('particles');
+const ctx = canvas.getContext('2d');
+let particles = [];
+
+function resizeCanvas() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+resizeCanvas();
+window.addEventListener('resize', resizeCanvas);
+
+const COLORS = {
+  work: ['#e74c3c', '#c0392b', '#ff6b6b'],
+  short: ['#27ae60', '#2ecc71', '#55efc4'],
+  long: ['#2980b9', '#3498db', '#74b9ff']
+};
+
+function createParticle() {
+  const colors = COLORS[mode];
+  return {
+    x: Math.random() * canvas.width,
+    y: canvas.height + 10,
+    size: Math.random() * 4 + 1,
+    speedY: -(Math.random() * 0.8 + 0.2),
+    speedX: (Math.random() - 0.5) * 0.5,
+    opacity: Math.random() * 0.5 + 0.2,
+    color: colors[Math.floor(Math.random() * colors.length)],
+    life: 0,
+    maxLife: Math.random() * 300 + 200
+  };
+}
+
+function animateParticles() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  if (running && particles.length < 50) {
+    if (Math.random() < 0.1) particles.push(createParticle());
+  }
+
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.x += p.speedX + Math.sin(p.life * 0.02) * 0.3;
+    p.y += p.speedY;
+    p.life++;
+
+    const fadeOut = Math.max(0, 1 - p.life / p.maxLife);
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+    ctx.fillStyle = p.color;
+    ctx.globalAlpha = p.opacity * fadeOut;
+    ctx.fill();
+
+    if (p.life >= p.maxLife || p.y < -10) {
+      particles.splice(i, 1);
+    }
+  }
+
+  ctx.globalAlpha = 1;
+  requestAnimationFrame(animateParticles);
+}
+
+animateParticles();
+
+startBtn.addEventListener('click', () => running ? stop() : start());
+resetBtn.addEventListener('click', reset);
+tabs.forEach(t => t.addEventListener('click', () => setMode(t.dataset.mode)));
+
+document.addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+  if (e.code === 'Space') { e.preventDefault(); running ? stop() : start(); }
+  if (e.code === 'KeyR' && !e.metaKey && !e.ctrlKey) { e.preventDefault(); reset(); }
+  if (e.code === 'Digit1') setMode('work');
+  if (e.code === 'Digit2') setMode('short');
+  if (e.code === 'Digit3') setMode('long');
+});
+
+if ('Notification' in window && Notification.permission === 'default') {
+  Notification.requestPermission();
+}
+
+countEl.textContent = completedToday;
+tomatoesEl.textContent = '🍅'.repeat(completedToday);
+updateDisplay();
+</script>
+</body>
+</html>
